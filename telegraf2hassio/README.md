@@ -19,9 +19,9 @@ Home Assistant, with one sensor per metric. No InfluxDB or Grafana needed.
 
 1. Add this repository to Home Assistant:
 
-   [![Add repository](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fjoaofl%2Fhassio-addons)
+   [![Add repository](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FXrobproX%2Fhassio-addons)
 
-   or add `https://github.com/joaofl/hassio-addons` by hand, under **Settings → Apps →
+   or add `https://github.com/XrobproX/hassio-addons` by hand, under **Settings → Apps →
    Install app → ⋮ → Repositories**
    ([instructions](https://www.home-assistant.io/common-tasks/os/apps/#adding-an-app-repository)).
 2. If you have no MQTT broker yet, install the **Mosquitto broker** app and the MQTT integration.

@@ -4,7 +4,7 @@ FROM ghcr.io/home-assistant/base:3.24
 # Passed by the Supervisor when it builds the add-on
 ARG BUILD_VERSION=dev
 
-LABEL maintainer="João Loureiro <joaofl@gmail.com>"
+LABEL maintainer="XrobproX"
 
 ENV LANG=C.UTF-8 \
     ADDON_VERSION=${BUILD_VERSION}
