@@ -61,6 +61,9 @@ const TRANSLATIONS = {
     reservedAddress: "Reserved address",
     reserved: "reserved",
     internetAccess: "Internet access",
+    internetState: "Internet status",
+    standardAllowed: "Standard (allowed)",
+    standardBlocked: "Standard (blocked)",
     defaultWithState: "Default (add-on: {state})",
     alwaysAllow: "Always allow",
     alwaysBlock: "Always block",
@@ -149,6 +152,9 @@ const TRANSLATIONS = {
     reservedAddress: "Reservierte Adresse",
     reserved: "reserviert",
     internetAccess: "Internetzugriff",
+    internetState: "Internetstatus",
+    standardAllowed: "Standard (erlaubt)",
+    standardBlocked: "Standard (blockiert)",
     defaultWithState: "Standard (Add-on: {state})",
     alwaysAllow: "Immer erlauben",
     alwaysBlock: "Immer blockieren",
@@ -346,21 +352,16 @@ function row(c) {
       class: "tag", title: t("dnsRewriteRules"), text: t("dnsRewrite"),
     }));
   }
-
+  const internetState = c.internet === "allow"
+    ? { label: t("alwaysAllow"), className: "ok" }
+    : c.internet === "deny"
+      ? { label: t("alwaysBlock"), className: "bad" }
+      : {
+          label: state.ap.client_internet ? t("standardAllowed") : t("standardBlocked"),
+          className: state.ap.client_internet ? "ok" : "bad",
+        };
   const connected = c.online ? duration(c.connected_time) : ago(c.last_seen);
   const traffic = c.online ? `↓ ${bytes(c.tx_bytes)}  ↑ ${bytes(c.rx_bytes)}` : "";
-
-  const defaultLabel = t("defaultWithState", {
-    state: state.ap.client_internet ? t("alwaysAllow") : t("alwaysBlock"),
-  });
-  const internet = el("select", {
-    "aria-label": t("internetAccess"),
-    onchange: (event) => update(c, { internet: event.target.value }),
-  },
-    el("option", { value: "default", text: defaultLabel }),
-    el("option", { value: "allow", text: t("alwaysAllow") }),
-    el("option", { value: "deny", text: t("alwaysBlock") }));
-  internet.value = c.internet;
 
   const actions = el("td", { class: "actions" },
     iconButton("edit", t("renameDevice"), () => openEdit(c)),
@@ -374,7 +375,10 @@ function row(c) {
     el("td", { "data-label": t("signal") }, c.online ? signalBars(c.signal) : null),
     el("td", { class: "num", "data-label": c.online ? t("connected") : "", text: connected }),
     el("td", { class: "num", "data-label": c.online ? t("traffic") : "", text: traffic }),
-    el("td", {}, internet),
+    el("td", { class: "internet-cell", "data-label": t("internet") }, el("span", {
+      class: "internet-status",
+      title: t("internetState"),
+    }, el("span", { class: `tag ${internetState.className}`, text: internetState.label }))),
     actions);
 }
 

@@ -116,6 +116,8 @@ table.clients { width: 100%; border-collapse: collapse; }
 .tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 6px; margin-left: 6px;
   background: var(--accent-soft); color: var(--accent); vertical-align: 1px; }
 .tag.bad { background: var(--bad-soft); color: var(--bad); }
+.internet-status { display: inline-flex; align-items: center; white-space: nowrap; }
+.tag.ok { background: var(--ok-soft); color: var(--ok); }
 
 .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; margin-right: 6px; vertical-align: -2px; }
 .bars i { width: 3px; background: var(--line); border-radius: 1px; }
@@ -184,8 +186,11 @@ button.link { border: 0; color: var(--accent); padding: 6px 4px; white-space: no
   .clients td.actions { grid-column: 2; grid-row: 1; }
   .clients td:not(.c-device):not(.actions) { grid-column: 1 / -1; padding-left: 18px; color: var(--muted); font-size: 13px; }
   .clients td[data-label]:not(:empty)::before { content: attr(data-label) ": "; }
+  .clients td.internet-cell { display: flex; align-items: center; gap: 6px; }
+  .clients td.internet-cell::before { flex: none; }
   input[type=search] { min-width: 0; width: 100%; }
   .toolbar-actions { width: 100%; flex-wrap: wrap; }
   .toolbar-actions input[type=search] { flex: 1 1 180px; }
+  .internet-status { display: flex; width: fit-content; }
   .dns-rule-form { grid-template-columns: 1fr; }
 }

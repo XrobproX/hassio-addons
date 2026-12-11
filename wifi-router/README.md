@@ -221,6 +221,9 @@ change the address.
 The web UI is available in English and German. Use the language selector in the
 header; the selection is saved in the browser.
 
+The device overview shows the effective Internet state next to the IP address.
+The label remains neutral; only the status badge is colored green or red.
+
 ## Device configuration backup
 
 In the device overview, open the **gear** in the upper-right corner. Use
