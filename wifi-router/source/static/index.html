@@ -15,33 +15,42 @@
         <div class="meta" id="meta"></div>
       </div>
     </div>
-    <span class="pill" id="status">Loading…</span>
+    <div class="header-actions">
+      <label class="language-picker">
+        <span class="sr" data-i18n="language">Language</span>
+        <select id="language" aria-label="Language" data-i18n-aria="language">
+          <option value="en">English</option>
+          <option value="de">Deutsch</option>
+        </select>
+      </label>
+      <span class="pill" id="status" data-i18n="loading">Loading…</span>
+    </div>
   </header>
 
   <div class="error-banner" id="error" hidden></div>
 
   <section class="stats">
-    <div class="stat"><span class="value" id="count-online">–</span><span class="label">Connected</span></div>
-    <div class="stat"><span class="value" id="count-known">–</span><span class="label">Known devices</span></div>
-    <div class="stat"><span class="value" id="count-blocked">–</span><span class="label">Blocked</span></div>
-    <div class="stat"><span class="value small" id="policy-internet">–</span><span class="label">Internet</span></div>
-    <div class="stat"><span class="value small" id="policy-lan">–</span><span class="label">LAN</span></div>
+    <div class="stat"><span class="value" id="count-online">–</span><span class="label" data-i18n="connected">Connected</span></div>
+    <div class="stat"><span class="value" id="count-known">–</span><span class="label" data-i18n="knownDevices">Known devices</span></div>
+    <div class="stat"><span class="value" id="count-blocked">–</span><span class="label" data-i18n="blocked">Blocked</span></div>
+    <div class="stat"><span class="value small" id="policy-internet">–</span><span class="label" data-i18n="internet">Internet</span></div>
+    <div class="stat"><span class="value small" id="policy-lan">–</span><span class="label" data-i18n="lan">LAN</span></div>
   </section>
 
   <section class="card">
     <div class="toolbar">
       <div class="tabs" role="tablist">
-        <button role="tab" data-filter="online" class="active">Connected</button>
-        <button role="tab" data-filter="all">All</button>
-        <button role="tab" data-filter="blocked">Blocked</button>
+        <button role="tab" data-filter="online" class="active" data-i18n="connected">Connected</button>
+        <button role="tab" data-filter="all" data-i18n="all">All</button>
+        <button role="tab" data-filter="blocked" data-i18n="blocked">Blocked</button>
       </div>
-      <input type="search" id="search" placeholder="Search name, IP or MAC" aria-label="Search">
+      <input type="search" id="search" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="search">
     </div>
     <table class="clients">
       <thead>
         <tr>
-          <th>Device</th><th>IP address</th><th>Signal</th><th>Connected</th>
-          <th>Traffic</th><th>Internet</th><th class="actions-col"><span class="sr">Actions</span></th>
+          <th data-i18n="device">Device</th><th data-i18n="ipAddress">IP address</th><th data-i18n="signal">Signal</th><th data-i18n="connected">Connected</th>
+          <th data-i18n="traffic">Traffic</th><th data-i18n="internet">Internet</th><th class="actions-col"><span class="sr" data-i18n="actions">Actions</span></th>
         </tr>
       </thead>
       <tbody id="rows"></tbody>
@@ -49,43 +58,42 @@
     <p class="empty" id="empty" hidden></p>
   </section>
 
-  <p class="footnote">Network settings (name, passphrase, addresses, internet and LAN access) are in the
-    app's <strong>Configuration</strong> tab. Changes here apply right away.</p>
+  <p class="footnote" data-i18n-html="footnote"></p>
 
   <dialog id="edit">
     <form method="dialog" id="edit-form">
-      <h2>Edit device</h2>
+      <h2 data-i18n="editDevice">Edit device</h2>
       <p class="sub" id="edit-mac"></p>
-      <label>Name
-        <input name="device_name" maxlength="64" placeholder="e.g. Kitchen lamp">
+      <label><span data-i18n="name">Name</span>
+        <input name="device_name" maxlength="64" data-i18n-placeholder="namePlaceholder">
       </label>
-      <label>Reserved IP address
+      <label><span data-i18n="reservedIp">Reserved IP address</span>
         <span class="with-button">
-          <input name="reserved_ip" placeholder="Any free address" inputmode="decimal">
-          <button type="button" class="link" id="use-current">Use current</button>
+          <input name="reserved_ip" data-i18n-placeholder="freeAddress" inputmode="decimal">
+          <button type="button" class="link" id="use-current" data-i18n="useCurrent">Use current</button>
         </span>
       </label>
-      <label>DNS
+      <label><span data-i18n="dns">DNS</span>
         <select name="dns">
-          <option value="default">Default DNS</option>
-          <option value="rewrite">DNS Rewrite</option>
+          <option value="default" data-i18n="defaultDns">Default DNS</option>
+          <option value="rewrite" data-i18n="dnsRewrite">DNS Rewrite</option>
         </select>
       </label>
       <div id="edit-dns-rules" hidden>
-        <p class="hint">These rules apply only to this device.</p>
+        <p class="hint" data-i18n="rulesPerDevice">These rules apply only to this device.</p>
         <div class="dns-rule-form">
-          <input name="dns_domain" placeholder="api.example.com" aria-label="Domain">
-          <input name="dns_ip" placeholder="192.168.50.10" inputmode="decimal" aria-label="Target IP">
-          <button type="button" id="dns-add-rule">Add rule</button>
+          <input name="dns_domain" placeholder="api.example.com" data-i18n-aria="domain">
+          <input name="dns_ip" placeholder="192.168.50.10" inputmode="decimal" data-i18n-aria="targetIp">
+          <button type="button" id="dns-add-rule" data-i18n="addRule">Add rule</button>
         </div>
         <div class="dns-rules" id="edit-dns-rule-list"></div>
-        <p class="empty" id="edit-dns-empty">No DNS rewrite rules.</p>
+        <p class="empty" id="edit-dns-empty" data-i18n="noDnsRules">No DNS rewrite rules.</p>
       </div>
       <p class="hint" id="edit-hint"></p>
       <p class="form-error" id="edit-error" hidden></p>
       <div class="buttons">
-        <button value="cancel" formnovalidate>Cancel</button>
-        <button value="save" class="primary">Save</button>
+        <button value="cancel" formnovalidate data-i18n="cancel">Cancel</button>
+        <button value="save" class="primary" data-i18n="save">Save</button>
       </div>
     </form>
   </dialog>
@@ -95,7 +103,7 @@
       <h2 id="confirm-title"></h2>
       <p id="confirm-text"></p>
       <div class="buttons">
-        <button value="cancel">Cancel</button>
+        <button value="cancel" data-i18n="cancel">Cancel</button>
         <button value="ok" class="danger" id="confirm-ok"></button>
       </div>
     </form>

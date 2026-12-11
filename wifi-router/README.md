@@ -214,3 +214,6 @@ Open <http://127.0.0.1:8199>. The simulator includes connected, offline and bloc
 devices; renaming, reserving addresses, blocking, disconnecting and forgetting devices
 all work in memory and reset when the simulator stops. Use `--host` or `--port` to
 change the address.
+
+The web UI is available in English and German. Use the language selector in the
+header; the selection is saved in the browser.

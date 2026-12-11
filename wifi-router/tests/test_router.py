@@ -440,6 +440,16 @@ class TestWeb(unittest.TestCase):
         status, body = self.request("GET", "/api/state")
         self.assertEqual(json.loads(body)["counts"], {"online": 0})
 
+    def test_web_interface_translations(self):
+        with open(os.path.join(os.path.dirname(__file__), "..", "source", "static", "app.js")) as f:
+            app = f.read()
+        with open(os.path.join(os.path.dirname(__file__), "..", "source", "static", "index.html")) as f:
+            page = f.read()
+        self.assertIn('en: {', app)
+        self.assertIn('de: {', app)
+        self.assertIn('data-i18n="editDevice"', page)
+        self.assertIn('data-i18n-aria="language"', page)
+
     def test_client_actions(self):
         mac = "aa:00:00:00:00:01"
         status, body = self.request("POST", f"/api/clients/{mac}", {"name": "Lamp"})

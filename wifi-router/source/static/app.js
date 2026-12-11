@@ -3,6 +3,169 @@
 // textContent, never as HTML.
 
 const $ = (id) => document.getElementById(id);
+const TRANSLATIONS = {
+  en: {
+    language: "Language",
+    loading: "Loading…",
+    connected: "Connected",
+    knownDevices: "Known devices",
+    blocked: "Blocked",
+    internet: "Internet",
+    lan: "LAN",
+    all: "All",
+    search: "Search",
+    searchPlaceholder: "Search name, IP or MAC",
+    device: "Device",
+    ipAddress: "IP address",
+    signal: "Signal",
+    traffic: "Traffic",
+    actions: "Actions",
+    footnote: "Network settings (name, passphrase, addresses, internet and LAN access) are in the app's <strong>Configuration</strong> tab. Changes here apply right away.",
+    editDevice: "Edit device",
+    name: "Name",
+    namePlaceholder: "e.g. Kitchen lamp",
+    reservedIp: "Reserved IP address",
+    freeAddress: "Any free address",
+    useCurrent: "Use current",
+    dns: "DNS",
+    defaultDns: "Default DNS",
+    dnsRewrite: "DNS Rewrite",
+    rulesPerDevice: "These rules apply only to this device.",
+    domain: "Domain",
+    targetIp: "Target IP",
+    addRule: "Add rule",
+    noDnsRules: "No DNS rewrite rules.",
+    cancel: "Cancel",
+    save: "Save",
+    running: "Running",
+    stopped: "Stopped",
+    unreachable: "Unreachable",
+    allowed: "Allowed",
+    unnamedDevice: "Unnamed device",
+    reservedAddress: "Reserved address",
+    reserved: "reserved",
+    internetAccess: "Internet access",
+    default: "Default",
+    renameDevice: "Rename or reserve an address",
+    disconnectDevice: "Disconnect (it may reconnect)",
+    unblock: "Unblock",
+    blockDevice: "Block device?",
+    block: "Block",
+    blockText: "{device} is disconnected and can't connect again until you unblock it.",
+    forgetDevice: "Forget device?",
+    forgetText: "Its name, reserved address and settings are removed. It shows up again if it reconnects.",
+    forget: "Forget",
+    agoTemplate: "{duration} ago",
+    never: "never",
+    noSearchResults: "No device matches the search.",
+    noConnected: "No device is connected.",
+    noBlocked: "No device is blocked.",
+    noKnown: "No device has connected yet.",
+    channel: "channel",
+    bridgedTo: "bridged to {network} on {upstream}",
+    up: "up",
+    deleteRule: "Delete {domain}",
+    disconnected: "{device} disconnected",
+    editHint: "Within {network}. A connected device reconnects to get its new address.",
+    enterRule: "Enter both a domain and target IP.",
+    duplicateRule: "A rule for '{domain}' already exists.",
+  },
+  de: {
+    language: "Sprache",
+    loading: "Wird geladen…",
+    connected: "Verbunden",
+    knownDevices: "Bekannte Geräte",
+    blocked: "Blockiert",
+    internet: "Internet",
+    lan: "LAN",
+    all: "Alle",
+    search: "Suchen",
+    searchPlaceholder: "Name, IP oder MAC suchen",
+    device: "Gerät",
+    ipAddress: "IP-Adresse",
+    signal: "Signal",
+    traffic: "Datenverkehr",
+    actions: "Aktionen",
+    footnote: "Netzwerkeinstellungen (Name, Passphrase, Adressen, Internet- und LAN-Zugriff) befinden sich im <strong>Konfiguration</strong>-Tab. Änderungen hier werden sofort angewendet.",
+    editDevice: "Gerät bearbeiten",
+    name: "Name",
+    namePlaceholder: "z. B. Küchenlampe",
+    reservedIp: "Reservierte IP-Adresse",
+    freeAddress: "Beliebige freie Adresse",
+    useCurrent: "Aktuelle verwenden",
+    dns: "DNS",
+    defaultDns: "Standard-DNS",
+    dnsRewrite: "DNS-Rewrite",
+    rulesPerDevice: "Diese Regeln gelten nur für dieses Gerät.",
+    domain: "Domain",
+    targetIp: "Ziel-IP",
+    addRule: "Regel hinzufügen",
+    noDnsRules: "Keine DNS-Rewrite-Regeln.",
+    cancel: "Abbrechen",
+    save: "Speichern",
+    running: "Aktiv",
+    stopped: "Gestoppt",
+    unreachable: "Nicht erreichbar",
+    allowed: "Erlaubt",
+    unnamedDevice: "Unbenanntes Gerät",
+    reservedAddress: "Reservierte Adresse",
+    reserved: "reserviert",
+    internetAccess: "Internetzugriff",
+    default: "Standard",
+    renameDevice: "Umbenennen oder Adresse reservieren",
+    disconnectDevice: "Trennen (mögliche automatische Wiederverbindung)",
+    unblock: "Entblocken",
+    blockDevice: "Gerät blockieren?",
+    block: "Blockieren",
+    blockText: "{device} wird getrennt und kann erst nach dem Entblocken wieder verbinden.",
+    forgetDevice: "Gerät vergessen?",
+    forgetText: "Name, reservierte Adresse und Einstellungen werden entfernt. Das Gerät erscheint bei einer neuen Verbindung wieder.",
+    forget: "Vergessen",
+    agoTemplate: "vor {duration}",
+    never: "nie",
+    noSearchResults: "Kein Gerät entspricht der Suche.",
+    noConnected: "Kein Gerät ist verbunden.",
+    noBlocked: "Kein Gerät ist blockiert.",
+    noKnown: "Noch kein Gerät hat sich verbunden.",
+    channel: "Kanal",
+    bridgedTo: "über {network} auf {upstream} verbunden",
+    up: "aktiv",
+    deleteRule: "{domain} löschen",
+    disconnected: "{device} getrennt",
+    editHint: "Innerhalb von {network}. Ein verbundenes Gerät verbindet sich neu, um die neue Adresse zu erhalten.",
+    enterRule: "Domain und Ziel-IP eingeben.",
+    duplicateRule: "Eine Regel für '{domain}' existiert bereits.",
+  },
+};
+
+let language = localStorage.getItem("wifi-router-language")
+  || (navigator.language.toLowerCase().startsWith("de") ? "de" : "en");
+if (!TRANSLATIONS[language]) language = "en";
+
+function t(key, values = {}) {
+  let text = TRANSLATIONS[language][key] || TRANSLATIONS.en[key] || key;
+  for (const [name, value] of Object.entries(values)) {
+    text = text.replaceAll(`{${name}}`, value);
+  }
+  return text;
+}
+
+function applyTranslations() {
+  document.documentElement.lang = language;
+  $("language").value = language;
+  document.querySelectorAll("[data-i18n]").forEach((node) => {
+    node.textContent = t(node.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => {
+    node.placeholder = t(node.dataset.i18nPlaceholder);
+  });
+  document.querySelectorAll("[data-i18n-aria]").forEach((node) => {
+    node.setAttribute("aria-label", t(node.dataset.i18nAria));
+  });
+  document.querySelectorAll("[data-i18n-html]").forEach((node) => {
+    node.innerHTML = t(node.dataset.i18nHtml);
+  });
+}
 const ICONS = {
   edit: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25M20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
   kick: "M16 17v-3H9v-4h7V7l5 5-5 5M14 2a2 2 0 0 1 2 2v2h-2V4H5v16h9v-2h2v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9z",
@@ -21,14 +184,14 @@ function duration(seconds) {
   if (seconds == null) return "";
   const d = Math.floor(seconds / 86400), h = Math.floor(seconds % 86400 / 3600), m = Math.floor(seconds % 3600 / 60);
   if (d) return `${d} d ${h} h`;
-  if (h) return `${h} h ${m} min`;
-  if (m) return `${m} min`;
+  if (h) return `${h} h ${m} ${language === "de" ? "Min." : "min"}`;
+  if (m) return `${m} ${language === "de" ? "Min." : "min"}`;
   return `${Math.floor(seconds)} s`;
 }
 
 function ago(timestamp) {
-  if (!timestamp || !state) return "never";
-  return `${duration(Math.max(0, state.now - timestamp))} ago`;
+  if (!timestamp || !state) return t("never");
+  return t("agoTemplate", { duration: duration(Math.max(0, state.now - timestamp)) });
 }
 
 function bytes(n) {
@@ -80,13 +243,14 @@ function render() {
   document.title = `${ap.ssid} · Wi-Fi Router`;
   const meta = $("meta");
   meta.replaceChildren(
-    el("span", { text: `${ap.interface} · ${ap.band} GHz · channel ${ap.channel}` }),
-    el("span", { text: ap.mode === "bridge" ? `bridged to ${ap.network} on ${ap.upstream}` : ap.address }),
+    el("span", { text: `${ap.interface} · ${ap.band} GHz · ${t("channel")} ${ap.channel}` }),
+    el("span", { text: ap.mode === "bridge"
+      ? t("bridgedTo", { network: ap.network, upstream: ap.upstream }) : ap.address }),
     el("span", { text: `DHCP ${ap.dhcp_range[0]} – ${ap.dhcp_range[1]}` }),
-    ap.started_at ? el("span", { text: `up ${duration(state.now - ap.started_at)}` }) : null,
+    ap.started_at ? el("span", { text: `${t("up")} ${duration(state.now - ap.started_at)}` }) : null,
   );
   const status = $("status");
-  status.textContent = ap.running ? "Running" : "Stopped";
+  status.textContent = ap.running ? t("running") : t("stopped");
   status.className = `pill ${ap.running ? "ok" : "bad"}`;
   $("error").hidden = !ap.error;
   $("error").textContent = ap.error || "";
@@ -95,7 +259,7 @@ function render() {
   $("count-known").textContent = state.counts.known;
   $("count-blocked").textContent = state.counts.blocked;
   for (const [id, on] of [["policy-internet", ap.client_internet], ["policy-lan", ap.client_lan]]) {
-    $(id).textContent = on ? "Allowed" : "Blocked";
+    $(id).textContent = on ? t("allowed") : t("blocked");
     $(id).className = `value small ${on ? "on" : "off"}`;
   }
 
@@ -109,15 +273,15 @@ function render() {
   $("rows").replaceChildren(...rows.map(row));
   const empty = $("empty");
   empty.hidden = rows.length > 0;
-  empty.textContent = query ? "No device matches the search."
-    : filter === "online" ? "No device is connected."
-    : filter === "blocked" ? "No device is blocked." : "No device has connected yet.";
+  empty.textContent = query ? t("noSearchResults")
+    : filter === "online" ? t("noConnected")
+    : filter === "blocked" ? t("noBlocked") : t("noKnown");
 }
 
 function row(c) {
   const classes = [c.online ? "online" : "offline", c.blocked ? "blocked" : ""].join(" ");
-  const name = el("div", { class: "name" }, c.name || "Unnamed device");
-  if (c.blocked) name.append(el("span", { class: "tag bad", text: "blocked" }));
+  const name = el("div", { class: "name" }, c.name || t("unnamedDevice"));
+  if (c.blocked) name.append(el("span", { class: "tag bad", text: t("blocked") }));
   const secondary = [c.custom_name && c.hostname && c.hostname !== c.custom_name ? c.hostname : null, c.mac]
     .filter(Boolean).join(" · ");
   const device = el("div", { class: "device" }, el("span", { class: "dot" }),
@@ -125,37 +289,38 @@ function row(c) {
 
   const ip = el("span", { class: "mono", text: c.ip || "–" });
   const ipCell = el("td", { "data-label": "IP" }, ip);
-  if (c.reserved_ip) ipCell.append(el("span", { class: "tag", title: "Reserved address", text: "reserved" }));
+  if (c.reserved_ip) ipCell.append(el("span", {
+    class: "tag", title: t("reservedAddress"), text: t("reserved"),
+  }));
 
-  const connected = c.online ? duration(c.connected_time) : `Seen ${ago(c.last_seen)}`;
+  const connected = c.online ? duration(c.connected_time) : ago(c.last_seen);
   const traffic = c.online ? `↓ ${bytes(c.tx_bytes)}  ↑ ${bytes(c.rx_bytes)}` : "";
 
-  const defaultLabel = `Default (${state.ap.client_internet ? "allowed" : "blocked"})`;
-  const internet = el("select", { "aria-label": "Internet access", onchange: (e) => update(c, { internet: e.target.value }) },
+  const defaultLabel = `${t("default")} (${state.ap.client_internet ? t("allowed") : t("blocked")})`;
+  const internet = el("select", { "aria-label": t("internetAccess"), onchange: (e) => update(c, { internet: e.target.value }) },
     el("option", { value: "default", text: defaultLabel }),
-    el("option", { value: "allow", text: "Allowed" }),
-    el("option", { value: "deny", text: "Blocked" }));
+    el("option", { value: "allow", text: t("allowed") }),
+    el("option", { value: "deny", text: t("blocked") }));
   internet.value = c.internet;
 
   const actions = el("td", { class: "actions" },
-    iconButton("edit", "Rename or reserve an address", () => openEdit(c)),
-    c.online && !c.blocked ? iconButton("kick", "Disconnect (it may reconnect)", () => kick(c)) : null,
+    iconButton("edit", t("renameDevice"), () => openEdit(c)),
+    c.online && !c.blocked ? iconButton("kick", t("disconnectDevice"), () => kick(c)) : null,
     c.blocked
-      ? iconButton("unblock", "Unblock", () => update(c, { blocked: false }))
-      : iconButton("block", "Block", () => confirmAction("Block device?",
-          `${c.name || c.mac} is disconnected and can't connect again until you unblock it.`,
-          "Block", () => update(c, { blocked: true })), "danger"),
-    !c.online ? iconButton("forget", "Forget", () => confirmAction("Forget device?",
-      `Its name, reserved address and settings are removed. It shows up again if it reconnects.`,
-      "Forget", () => forget(c)), "danger") : null,
+      ? iconButton("unblock", t("unblock"), () => update(c, { blocked: false }))
+      : iconButton("block", t("block"), () => confirmAction(t("blockDevice"),
+          t("blockText", { device: c.name || c.mac }),
+          t("block"), () => update(c, { blocked: true })), "danger"),
+    !c.online ? iconButton("forget", t("forget"), () => confirmAction(t("forgetDevice"),
+      t("forgetText"), t("forget"), () => forget(c)), "danger") : null,
   );
 
   return el("tr", { class: classes },
     el("td", { class: "c-device" }, device),
     ipCell,
-    el("td", { "data-label": "Signal" }, c.online ? signalBars(c.signal) : null),
-    el("td", { class: "num", "data-label": c.online ? "Connected" : "", text: connected }),
-    el("td", { class: "num", "data-label": c.online ? "Traffic" : "", text: traffic }),
+    el("td", { "data-label": t("signal") }, c.online ? signalBars(c.signal) : null),
+    el("td", { class: "num", "data-label": c.online ? t("connected") : "", text: connected }),
+    el("td", { class: "num", "data-label": c.online ? t("traffic") : "", text: traffic }),
     el("td", {}, internet),
     actions);
 }
@@ -177,7 +342,7 @@ async function refresh() {
     state = await api("GET", "api/state");
     render();
   } catch (err) {
-    $("status").textContent = "Unreachable";
+    $("status").textContent = t("unreachable");
     $("status").className = "pill bad";
   }
 }
@@ -205,7 +370,7 @@ async function update(c, changes) {
 async function kick(c) {
   try {
     await api("POST", `api/clients/${c.mac}/kick`);
-    toast(`${c.name || c.mac} disconnected`);
+    toast(t("disconnected", { device: c.name || c.mac }));
   } catch (err) { toast(err.message); }
   setTimeout(refresh, 1000);
 }
@@ -231,7 +396,7 @@ function openEdit(c) {
   editing = c;
   const form = $("edit-form");
   form.device_name.value = c.custom_name || "";
-  form.device_name.placeholder = c.hostname || "e.g. Kitchen lamp";
+  form.device_name.placeholder = c.hostname || t("namePlaceholder");
   form.reserved_ip.value = c.reserved_ip || "";
   form.dns.value = c.dns || "default";
   editingDnsRules = (c.dns_rules || []).map((rule) => ({ ...rule }));
@@ -240,7 +405,7 @@ function openEdit(c) {
   $("edit-mac").textContent = `${c.mac}${c.ip ? " · " + c.ip : ""}`;
   $("use-current").hidden = !c.ip;
   const within = state.ap.mode === "bridge" ? `${state.ap.dhcp_range[0]} – ${state.ap.dhcp_range[1]}` : state.ap.address;
-  $("edit-hint").textContent = `Within ${within}. A connected device reconnects to get its new address.`;
+  $("edit-hint").textContent = t("editHint", { network: within });
   $("edit-error").hidden = true;
   $("edit").returnValue = "";
   $("edit").showModal();
@@ -254,7 +419,7 @@ function renderEditingDnsRules() {
       el("span", { class: "mono", text: rule.domain }),
       el("span", { class: "dns-arrow", text: "→" }),
       el("span", { class: "mono", text: rule.ip }),
-      iconButton("forget", `Delete ${rule.domain}`, () => {
+      iconButton("forget", t("deleteRule", { domain: rule.domain }), () => {
         editingDnsRules = editingDnsRules.filter((item) => item.domain !== rule.domain);
         renderEditingDnsRules();
       }, "danger"))));
@@ -274,12 +439,12 @@ $("dns-add-rule").addEventListener("click", () => {
   const domain = form.dns_domain.value.trim().toLowerCase().replace(/\.$/, "");
   const ip = form.dns_ip.value.trim();
   if (!domain || !ip) {
-    $("edit-error").textContent = "Enter both a domain and target IP.";
+    $("edit-error").textContent = t("enterRule");
     $("edit-error").hidden = false;
     return;
   }
   if (editingDnsRules.some((rule) => rule.domain === domain)) {
-    $("edit-error").textContent = `A rule for '${domain}' already exists.`;
+    $("edit-error").textContent = t("duplicateRule", { domain });
     $("edit-error").hidden = false;
     return;
   }
@@ -318,7 +483,14 @@ for (const tab of document.querySelectorAll(".tabs button")) {
   });
 }
 $("search").addEventListener("input", () => state && render());
+$("language").addEventListener("change", (event) => {
+  language = event.target.value;
+  localStorage.setItem("wifi-router-language", language);
+  applyTranslations();
+  if (state) render();
+});
 
+applyTranslations();
 refresh();
 setInterval(() => {
   // Don't redraw under an open dialog or a focused control
