@@ -44,7 +44,12 @@
         <button role="tab" data-filter="all" data-i18n="all">All</button>
         <button role="tab" data-filter="blocked" data-i18n="blocked">Blocked</button>
       </div>
-      <input type="search" id="search" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="search">
+      <div class="toolbar-actions">
+        <input type="search" id="search" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="search">
+        <button type="button" class="secondary" id="backup-config" data-i18n="backup">Backup</button>
+        <button type="button" class="secondary" id="restore-config" data-i18n="restore">Restore</button>
+        <input type="file" id="restore-file" accept=".json,application/json" hidden>
+      </div>
     </div>
     <table class="clients">
       <thead>

@@ -147,6 +147,41 @@ class FakeRouter:
             raise ValueError("unknown device")
         del self.clients[mac]
 
+    def export_clients(self):
+        return {
+            "version": 1,
+            "clients": {
+                mac: {
+                    key: client[key]
+                    for key in ("name", "reserved_ip", "blocked", "internet", "dns", "dns_rules")
+                }
+                for mac, client in sorted(self.clients.items())
+            },
+        }
+
+    def import_clients(self, data):
+        if not isinstance(data, dict) or data.get("version") != 1 \
+                or not isinstance(data.get("clients"), dict):
+            raise ValueError("backup: expected a Wi-Fi Router version 1 backup")
+        imported = {}
+        for mac, settings in data["clients"].items():
+            mac = normalize_mac(mac)
+            if mac in imported or not isinstance(settings, dict):
+                raise ValueError("backup: invalid client configuration")
+            imported[mac] = {
+                "name": str(settings.get("name", "")),
+                "reserved_ip": str(settings.get("reserved_ip", "")),
+                "blocked": bool(settings.get("blocked", False)),
+                "internet": settings.get("internet", "default"),
+                "dns": settings.get("dns", "default"),
+                "dns_rules": settings.get("dns_rules", []),
+                "hostname": "",
+                "ip": settings.get("reserved_ip", ""),
+                "online": False,
+                "last_seen": time.time(),
+            }
+        self.clients = imported
+
 def main():
     parser = argparse.ArgumentParser(description="Simulate the Wi-Fi Router web UI")
     parser.add_argument("--host", default="127.0.0.1")

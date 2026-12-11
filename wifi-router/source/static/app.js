@@ -23,6 +23,13 @@ const TRANSLATIONS = {
     signal: "Signal",
     traffic: "Traffic",
     actions: "Actions",
+    backup: "Backup",
+    restore: "Restore",
+    backupDone: "Device configuration downloaded.",
+    restoreConfirm: "Restore device configuration?",
+    restoreText: "The current device configuration will be replaced by this backup.",
+    restoreDone: "Device configuration restored.",
+    invalidBackup: "The selected file is not a valid Wi-Fi Router backup.",
     footnote: "Network settings (name, passphrase, addresses, internet and LAN access) are in the app's <strong>Configuration</strong> tab. Changes here apply right away.",
     editDevice: "Edit device",
     name: "Name",
@@ -99,6 +106,13 @@ const TRANSLATIONS = {
     signal: "Signal",
     traffic: "Datenverkehr",
     actions: "Aktionen",
+    backup: "Sicherung",
+    restore: "Wiederherstellen",
+    backupDone: "Gerätekonfiguration heruntergeladen.",
+    restoreConfirm: "Gerätekonfiguration wiederherstellen?",
+    restoreText: "Die aktuelle Gerätekonfiguration wird durch diese Sicherung ersetzt.",
+    restoreDone: "Gerätekonfiguration wiederhergestellt.",
+    invalidBackup: "Die ausgewählte Datei ist keine gültige Wi-Fi-Router-Sicherung.",
     footnote: "Netzwerkeinstellungen (Name, Passphrase, Adressen, Internet- und LAN-Zugriff) befinden sich im <strong>Konfiguration</strong>-Tab. Änderungen hier werden sofort angewendet.",
     editDevice: "Gerät bearbeiten",
     name: "Name",
@@ -409,6 +423,41 @@ async function forget(c) {
   refresh();
 }
 
+async function backupConfig() {
+  try {
+    const data = await api("GET", "./api/clients/config");
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `wifi-router-clients-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast(t("backupDone"));
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
+async function restoreConfig(file) {
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    toast(t("invalidBackup"));
+    return;
+  }
+  confirmAction(t("restoreConfirm"), t("restoreText"), t("restore"), async () => {
+    try {
+      await api("POST", "./api/clients/config", data);
+      await refresh();
+      toast(t("restoreDone"));
+    } catch (err) {
+      toast(err.message);
+    }
+  });
+}
+
 // Dialogs
 
 function confirmAction(title, text, okLabel, action) {
@@ -526,6 +575,13 @@ for (const tab of document.querySelectorAll(".tabs button")) {
   });
 }
 $("search").addEventListener("input", () => state && render());
+$("backup-config").addEventListener("click", backupConfig);
+$("restore-config").addEventListener("click", () => $("restore-file").click());
+$("restore-file").addEventListener("change", (event) => {
+  const [file] = event.target.files;
+  if (file) restoreConfig(file);
+  event.target.value = "";
+});
 $("language").addEventListener("change", (event) => {
   language = event.target.value;
   localStorage.setItem("wifi-router-language", language);

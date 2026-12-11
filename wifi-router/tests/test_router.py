@@ -3,6 +3,7 @@
 import ipaddress
 import json
 import os
+import signal
 import sys
 import tempfile
 import unittest
@@ -21,6 +22,7 @@ import netsetup  # noqa: E402
 import web  # noqa: E402
 from clients import ClientStore  # noqa: E402
 from config import ConfigError  # noqa: E402
+from router import Router  # noqa: E402
 
 BASE = {"interface": "wlan0", "ssid": "IoT", "passphrase": "secret123"}
 
@@ -364,6 +366,37 @@ class TestClients(unittest.TestCase):
                          [{"domain": "api.example.com", "ip": "11.0.0.10"}])
         self.assertEqual(self.store.dns_rewrite_rules_for_ip("11.0.0.102", leases), [])
 
+    def test_backup_and_restore(self):
+        self.store.update("AA-00-00-00-00-01", {
+            "name": "Lamp", "reserved_ip": "11.0.0.10", "internet": "allow",
+            "dns": "rewrite", "dns_rules": [{"domain": "api.example.com", "ip": "11.0.0.10"}],
+        }, self.cfg)
+        backup = self.store.backup()
+        self.assertEqual(backup["version"], 1)
+        self.assertEqual(backup["clients"]["aa:00:00:00:00:01"]["name"], "Lamp")
+
+        self.store.update("aa:00:00:00:00:01", {"name": "Changed"}, self.cfg)
+        self.store.restore(backup, self.cfg)
+        self.assertEqual(self.store.get("aa:00:00:00:00:01")["name"], "Lamp")
+        self.assertEqual(ClientStore(self.path).backup(), backup)
+
+    def test_restore_is_atomic_and_validates(self):
+        self.store.update("aa:00:00:00:00:01", {"name": "Original"}, self.cfg)
+        invalid = {
+            "version": 1,
+            "clients": {
+                "aa:00:00:00:00:02": {"dns": "invalid"},
+                "aa:00:00:00:00:03": {"name": "Would be imported"},
+            },
+        }
+        with self.assertRaisesRegex(ValueError, "dns"):
+            self.store.restore(invalid, self.cfg)
+        self.assertEqual(self.store.get("aa:00:00:00:00:01")["name"], "Original")
+        self.assertNotIn("aa:00:00:00:00:03", self.store.clients)
+
+        with self.assertRaisesRegex(ValueError, "version 1"):
+            self.store.restore({"version": 2, "clients": {}}, self.cfg)
+
     def test_merged(self):
         self.store.update("aa:00:00:00:00:01", {"name": "Lamp"}, self.cfg)
         stations = {"aa:00:00:00:00:02": {"signal": -50, "connected_time": 10}}
@@ -387,9 +420,59 @@ class TestClients(unittest.TestCase):
         self.assertNotEqual(mtime, 0)
 
 
+class TestRouterClientConfig(unittest.TestCase):
+    def test_restore_applies_client_services(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = os.path.join(tmp, "run")
+            os.makedirs(run_dir)
+            router = Router(cfg(), data_dir=tmp, run_dir=run_dir)
+            router.store.update("aa:00:00:00:00:01", {"blocked": True}, router.cfg)
+
+            class FakeControl:
+                def __init__(self):
+                    self.denied = []
+                    self.allowed = []
+
+                def deny(self, mac):
+                    self.denied.append(mac)
+
+                def allow(self, mac):
+                    self.allowed.append(mac)
+
+            class FakeDnsmasq:
+                def __init__(self):
+                    self.signals = []
+
+                def signal(self, sig):
+                    self.signals.append(sig)
+
+            class FakeFirewall:
+                def __init__(self):
+                    self.calls = []
+
+                def apply(self, cfg, upstream, overrides, dns_macs):
+                    self.calls.append((cfg, upstream, overrides, dns_macs))
+
+            router.ctrl = FakeControl()
+            router.dnsmasq = FakeDnsmasq()
+            router.firewall = FakeFirewall()
+            router.import_clients({
+                "version": 1,
+                "clients": {
+                    "aa:00:00:00:00:02": {"blocked": True, "internet": "allow"},
+                },
+            })
+
+            self.assertEqual(router.ctrl.allowed, ["aa:00:00:00:00:01"])
+            self.assertEqual(router.ctrl.denied, ["aa:00:00:00:00:02"])
+            self.assertEqual(router.dnsmasq.signals, [signal.SIGHUP])
+            self.assertEqual(len(router.firewall.calls), 1)
+
+
 class FakeRouter:
     def __init__(self):
         self.updates = []
+        self.backup = {"version": 1, "clients": {}}
 
     def state(self):
         return {
@@ -408,6 +491,14 @@ class FakeRouter:
 
     def forget(self, mac):
         self.updates.append((mac, None))
+
+    def export_clients(self):
+        return self.backup
+
+    def import_clients(self, data):
+        if data != self.backup:
+            raise ValueError("invalid backup")
+        self.updates.append(("restore", data))
 
 
 class TestWeb(unittest.TestCase):
@@ -456,6 +547,8 @@ class TestWeb(unittest.TestCase):
         self.assertIn('data-i18n="internet">Internet</th>', page)
         self.assertIn('dnsRewriteRules', app)
         self.assertIn('c.dns === "rewrite" && c.dns_rules?.length', app)
+        self.assertIn('id="backup-config"', page)
+        self.assertIn('id="restore-config"', page)
 
     def test_client_actions(self):
         mac = "aa:00:00:00:00:01"
@@ -475,6 +568,16 @@ class TestWeb(unittest.TestCase):
         status, body = self.request("POST", f"/api/clients/{mac}", changes)
         self.assertEqual((status, json.loads(body)), (200, {"changed": ["dns", "dns_rules"]}))
         self.assertEqual(self.router.updates[-1], (mac, changes))
+
+    def test_client_config_backup_and_restore(self):
+        status, body = self.request("GET", "/api/clients/config")
+        self.assertEqual((status, json.loads(body)), (200, self.router.backup))
+        status, body = self.request("GET", "/api/clients/config/")
+        self.assertEqual((status, json.loads(body)), (200, self.router.backup))
+        status, body = self.request("POST", "/api/clients/config", self.router.backup)
+        self.assertEqual((status, json.loads(body)), (200, {"ok": True}))
+        self.assertEqual(self.router.updates[-1], ("restore", self.router.backup))
+        self.assertEqual(self.request("POST", "/api/clients/config", {"version": 2})[0], 400)
 
     def test_only_ingress(self):
         self.server.RequestHandlerClass.allowed_clients = ("172.30.32.2",)

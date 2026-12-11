@@ -220,3 +220,14 @@ change the address.
 
 The web UI is available in English and German. Use the language selector in the
 header; the selection is saved in the browser.
+
+## Device configuration backup
+
+In the device overview, use **Backup** to download the complete configured
+device list as a JSON file. Use **Restore** to select a backup file; the current
+device configuration is replaced only after the file has been validated.
+
+The backup contains the device settings, including names, reserved addresses,
+Internet settings, blocking state and DNS rewrite rules. It does not contain
+live connection data or traffic statistics. Backups are stored locally by the
+user and survive add-on restarts.

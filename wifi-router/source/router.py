@@ -337,3 +337,22 @@ class Router:
             if self.dnsmasq:
                 self.dnsmasq.signal(signal.SIGHUP)
         self.on_change()
+
+    def export_clients(self):
+        return self.store.backup()
+
+    def import_clients(self, data):
+        with self.lock:
+            old_blocked = set(self.store.blocked())
+            self.store.restore(data, self.cfg)
+            new_blocked = set(self.store.blocked())
+            self._write_deny_file()
+            for mac in new_blocked - old_blocked:
+                self.ctrl.deny(mac)
+            for mac in old_blocked - new_blocked:
+                self.ctrl.allow(mac)
+            self._write_hosts_file()
+            if self.dnsmasq:
+                self.dnsmasq.signal(signal.SIGHUP)
+            self._apply_firewall()
+        self.on_change()

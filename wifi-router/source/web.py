@@ -14,6 +14,7 @@ STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 # Home Assistant's ingress proxy
 INGRESS_CLIENT = "172.30.32.2"
 CLIENT_PATH = re.compile(r"^/api/clients/([0-9a-fA-F:-]{17})(/kick)?$")
+CLIENT_CONFIG_PATH = "/api/clients/config"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -51,9 +52,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._allowed():
             return
-        path = self.path.split("?")[0]
+        path = self.path.split("?")[0].rstrip("/") or "/"
         if path == "/api/state":
             return self._send(200, self.router.state())
+        if path == CLIENT_CONFIG_PATH:
+            return self._send(200, self.router.export_clients())
         if path == "/":
             path = "/index.html"
         name = os.path.normpath(path.lstrip("/"))
@@ -67,7 +70,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._allowed():
             return
-        path = self.path.split("?")[0]
+        path = self.path.split("?")[0].rstrip("/") or "/"
+        if path == CLIENT_CONFIG_PATH:
+            try:
+                self.router.import_clients(self._body())
+                return self._send(200, {"ok": True})
+            except ValueError as err:
+                return self._send(400, {"error": str(err)})
+            except OSError as err:
+                return self._send(503, {"error": f"access point not reachable: {err}"})
         match = CLIENT_PATH.match(path)
         if not match:
             return self._send(404, {"error": "not found"})
@@ -86,7 +97,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_DELETE(self):
         if not self._allowed():
             return
-        path = self.path.split("?")[0]
+        path = self.path.split("?")[0].rstrip("/") or "/"
         match = CLIENT_PATH.match(path)
         if not match or match.group(2):
             return self._send(404, {"error": "not found"})
