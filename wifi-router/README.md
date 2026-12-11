@@ -180,6 +180,9 @@ api.example.com -> 192.168.50.10
 Use **Add rule** to add a rule and the delete button to remove it. Select **Save**
 to apply the settings. Choose **Default DNS** to return that device to normal DNS.
 
+The same edit dialog also contains the device's Internet setting, a block switch,
+and a Disconnect action. Settings are grouped under General, Network and Connection.
+
 Each device's DNS mode and rules are stored by MAC address in
 `/data/clients.json` and survive app restarts. A small local DNS proxy redirects
 only the selected device's DNS requests to itself; unmatched requests are forwarded

@@ -449,6 +449,13 @@ class TestWeb(unittest.TestCase):
         self.assertIn('de: {', app)
         self.assertIn('data-i18n="editDevice"', page)
         self.assertIn('data-i18n-aria="language"', page)
+        self.assertIn('data-i18n="general"', page)
+        self.assertIn('data-i18n="network"', page)
+        self.assertIn('data-i18n="connection"', page)
+        self.assertIn('id="disconnect-device"', page)
+        self.assertIn('data-i18n="internet">Internet</th>', page)
+        self.assertIn('dnsRewriteRules', app)
+        self.assertIn('c.dns === "rewrite" && c.dns_rules?.length', app)
 
     def test_client_actions(self):
         mac = "aa:00:00:00:00:01"

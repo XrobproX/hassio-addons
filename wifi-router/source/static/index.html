@@ -64,31 +64,55 @@
     <form method="dialog" id="edit-form">
       <h2 data-i18n="editDevice">Edit device</h2>
       <p class="sub" id="edit-mac"></p>
-      <label><span data-i18n="name">Name</span>
-        <input name="device_name" maxlength="64" data-i18n-placeholder="namePlaceholder">
-      </label>
-      <label><span data-i18n="reservedIp">Reserved IP address</span>
-        <span class="with-button">
-          <input name="reserved_ip" data-i18n-placeholder="freeAddress" inputmode="decimal">
-          <button type="button" class="link" id="use-current" data-i18n="useCurrent">Use current</button>
-        </span>
-      </label>
-      <label><span data-i18n="dns">DNS</span>
-        <select name="dns">
-          <option value="default" data-i18n="defaultDns">Default DNS</option>
-          <option value="rewrite" data-i18n="dnsRewrite">DNS Rewrite</option>
-        </select>
-      </label>
-      <div id="edit-dns-rules" hidden>
-        <p class="hint" data-i18n="rulesPerDevice">These rules apply only to this device.</p>
-        <div class="dns-rule-form">
-          <input name="dns_domain" placeholder="api.example.com" data-i18n-aria="domain">
-          <input name="dns_ip" placeholder="192.168.50.10" inputmode="decimal" data-i18n-aria="targetIp">
-          <button type="button" id="dns-add-rule" data-i18n="addRule">Add rule</button>
+      <fieldset class="settings-section">
+        <legend data-i18n="general">General</legend>
+        <label><span data-i18n="name">Name</span>
+          <input name="device_name" maxlength="64" data-i18n-placeholder="namePlaceholder">
+        </label>
+        <label><span data-i18n="reservedIp">Reserved IP address</span>
+          <span class="with-button">
+            <input name="reserved_ip" data-i18n-placeholder="freeAddress" inputmode="decimal">
+            <button type="button" class="link" id="use-current" data-i18n="useCurrent">Use current</button>
+          </span>
+        </label>
+      </fieldset>
+      <fieldset class="settings-section">
+        <legend data-i18n="network">Network</legend>
+        <label><span data-i18n="internet">Internet</span>
+          <select name="internet">
+            <option value="default" data-i18n="defaultWithState">Default (add-on: blocked)</option>
+            <option value="allow" data-i18n="alwaysAllow">Always allow</option>
+            <option value="deny" data-i18n="alwaysBlock">Always block</option>
+          </select>
+        </label>
+        <label><span data-i18n="dns">DNS</span>
+          <select name="dns">
+            <option value="default" data-i18n="defaultDns">Default DNS</option>
+            <option value="rewrite" data-i18n="dnsRewrite">DNS Rewrite</option>
+          </select>
+        </label>
+        <div id="edit-dns-rules" hidden>
+          <p class="hint" data-i18n="rulesPerDevice">These rules apply only to this device.</p>
+          <div class="dns-rule-form">
+            <input name="dns_domain" placeholder="api.example.com" data-i18n-aria="domain">
+            <input name="dns_ip" placeholder="192.168.50.10" inputmode="decimal" data-i18n-aria="targetIp">
+            <button type="button" id="dns-add-rule" data-i18n="addRule">Add rule</button>
+          </div>
+          <div class="dns-rules" id="edit-dns-rule-list"></div>
+          <p class="empty" id="edit-dns-empty" data-i18n="noDnsRules">No DNS rewrite rules.</p>
         </div>
-        <div class="dns-rules" id="edit-dns-rule-list"></div>
-        <p class="empty" id="edit-dns-empty" data-i18n="noDnsRules">No DNS rewrite rules.</p>
-      </div>
+      </fieldset>
+      <fieldset class="settings-section">
+        <legend data-i18n="connection">Connection</legend>
+        <label class="check-row">
+          <input type="checkbox" name="blocked">
+          <span>
+            <strong data-i18n="blockDeviceSetting">Block this device</strong>
+            <span class="hint" data-i18n="blockDeviceHint">Prevents the device from connecting.</span>
+          </span>
+        </label>
+        <button type="button" class="secondary" id="disconnect-device" data-i18n="disconnectDevice">Disconnect</button>
+      </fieldset>
       <p class="hint" id="edit-hint"></p>
       <p class="form-error" id="edit-error" hidden></p>
       <div class="buttons">

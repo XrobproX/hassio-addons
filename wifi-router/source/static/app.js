@@ -11,6 +11,9 @@ const TRANSLATIONS = {
     knownDevices: "Known devices",
     blocked: "Blocked",
     internet: "Internet",
+    network: "Network",
+    general: "General",
+    connection: "Connection",
     lan: "LAN",
     all: "All",
     search: "Search",
@@ -30,6 +33,7 @@ const TRANSLATIONS = {
     dns: "DNS",
     defaultDns: "Default DNS",
     dnsRewrite: "DNS Rewrite",
+    dnsRewriteRules: "DNS rewrite rules",
     rulesPerDevice: "These rules apply only to this device.",
     domain: "Domain",
     targetIp: "Target IP",
@@ -46,11 +50,17 @@ const TRANSLATIONS = {
     reserved: "reserved",
     internetAccess: "Internet access",
     defaultWithState: "Default (add-on: {state})",
+    alwaysAllow: "Always allow",
+    alwaysBlock: "Always block",
     renameDevice: "Rename or reserve an address",
     disconnectDevice: "Disconnect (it may reconnect)",
+    disconnectText: "{device} will be disconnected. It may reconnect automatically.",
+    disconnectAction: "Disconnect",
     unblock: "Unblock",
     blockDevice: "Block device?",
     block: "Always block",
+    blockDeviceSetting: "Block this device",
+    blockDeviceHint: "Prevents the device from connecting.",
     blockText: "{device} is disconnected and can't connect again until you unblock it.",
     forgetDevice: "Forget device?",
     forgetText: "Its name, reserved address and settings are removed. It shows up again if it reconnects.",
@@ -77,6 +87,9 @@ const TRANSLATIONS = {
     knownDevices: "Bekannte Geräte",
     blocked: "Blockiert",
     internet: "Internet",
+    network: "Netzwerk",
+    general: "Allgemein",
+    connection: "Verbindung",
     lan: "LAN",
     all: "Alle",
     search: "Suchen",
@@ -96,6 +109,7 @@ const TRANSLATIONS = {
     dns: "DNS",
     defaultDns: "Standard-DNS",
     dnsRewrite: "DNS-Rewrite",
+    dnsRewriteRules: "DNS-Rewrite-Regeln",
     rulesPerDevice: "Diese Regeln gelten nur für dieses Gerät.",
     domain: "Domain",
     targetIp: "Ziel-IP",
@@ -112,11 +126,17 @@ const TRANSLATIONS = {
     reserved: "reserviert",
     internetAccess: "Internetzugriff",
     defaultWithState: "Standard (Add-on: {state})",
+    alwaysAllow: "Immer erlauben",
+    alwaysBlock: "Immer blockieren",
     renameDevice: "Umbenennen oder Adresse reservieren",
     disconnectDevice: "Trennen (mögliche automatische Wiederverbindung)",
+    disconnectText: "{device} wird getrennt. Es kann sich automatisch wieder verbinden.",
+    disconnectAction: "Trennen",
     unblock: "Entblocken",
     blockDevice: "Gerät blockieren?",
     block: "Immer blockieren",
+    blockDeviceSetting: "Dieses Gerät blockieren",
+    blockDeviceHint: "Verhindert, dass sich das Gerät verbindet.",
     blockText: "{device} wird getrennt und kann erst nach dem Entblocken wieder verbinden.",
     forgetDevice: "Gerät vergessen?",
     forgetText: "Name, reservierte Adresse und Einstellungen werden entfernt. Das Gerät erscheint bei einer neuen Verbindung wieder.",
@@ -165,6 +185,11 @@ function applyTranslations() {
   document.querySelectorAll("[data-i18n-html]").forEach((node) => {
     node.innerHTML = t(node.dataset.i18nHtml);
   });
+  if (state && $("edit-form")?.internet) {
+    $("edit-form").internet.options[0].textContent = t("defaultWithState", {
+      state: state.ap.client_internet ? t("alwaysAllow") : t("alwaysBlock"),
+    });
+  }
 }
 const ICONS = {
   edit: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25M20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
@@ -292,27 +317,29 @@ function row(c) {
   if (c.reserved_ip) ipCell.append(el("span", {
     class: "tag", title: t("reservedAddress"), text: t("reserved"),
   }));
+  if (c.dns === "rewrite" && c.dns_rules?.length) {
+    ipCell.append(el("span", {
+      class: "tag", title: t("dnsRewriteRules"), text: t("dnsRewrite"),
+    }));
+  }
 
   const connected = c.online ? duration(c.connected_time) : ago(c.last_seen);
   const traffic = c.online ? `↓ ${bytes(c.tx_bytes)}  ↑ ${bytes(c.rx_bytes)}` : "";
 
   const defaultLabel = t("defaultWithState", {
-    state: state.ap.client_internet ? t("allowed") : t("blocked"),
+    state: state.ap.client_internet ? t("alwaysAllow") : t("alwaysBlock"),
   });
-  const internet = el("select", { "aria-label": t("internetAccess"), onchange: (e) => update(c, { internet: e.target.value }) },
+  const internet = el("select", {
+    "aria-label": t("internetAccess"),
+    onchange: (event) => update(c, { internet: event.target.value }),
+  },
     el("option", { value: "default", text: defaultLabel }),
-    el("option", { value: "allow", text: t("allowed") }),
-    el("option", { value: "deny", text: t("blocked") }));
+    el("option", { value: "allow", text: t("alwaysAllow") }),
+    el("option", { value: "deny", text: t("alwaysBlock") }));
   internet.value = c.internet;
 
   const actions = el("td", { class: "actions" },
     iconButton("edit", t("renameDevice"), () => openEdit(c)),
-    c.online && !c.blocked ? iconButton("kick", t("disconnectDevice"), () => kick(c)) : null,
-    c.blocked
-      ? iconButton("unblock", t("unblock"), () => update(c, { blocked: false }))
-      : iconButton("block", t("block"), () => confirmAction(t("blockDevice"),
-          t("blockText", { device: c.name || c.mac }),
-          t("block"), () => update(c, { blocked: true })), "danger"),
     !c.online ? iconButton("forget", t("forget"), () => confirmAction(t("forgetDevice"),
       t("forgetText"), t("forget"), () => forget(c)), "danger") : null,
   );
@@ -400,10 +427,16 @@ function openEdit(c) {
   form.device_name.value = c.custom_name || "";
   form.device_name.placeholder = c.hostname || t("namePlaceholder");
   form.reserved_ip.value = c.reserved_ip || "";
+  form.internet.value = c.internet || "default";
+  form.internet.options[0].textContent = t("defaultWithState", {
+    state: state.ap.client_internet ? t("alwaysAllow") : t("alwaysBlock"),
+  });
   form.dns.value = c.dns || "default";
+  form.blocked.checked = c.blocked;
   editingDnsRules = (c.dns_rules || []).map((rule) => ({ ...rule }));
   renderEditingDnsRules();
   $("edit-dns-rules").hidden = form.dns.value !== "rewrite";
+  $("disconnect-device").hidden = !c.online || c.blocked;
   $("edit-mac").textContent = `${c.mac}${c.ip ? " · " + c.ip : ""}`;
   $("use-current").hidden = !c.ip;
   const within = state.ap.mode === "bridge" ? `${state.ap.dhcp_range[0]} – ${state.ap.dhcp_range[1]}` : state.ap.address;
@@ -436,6 +469,12 @@ $("edit-form").dns.addEventListener("change", (event) => {
   $("edit-dns-rules").hidden = event.target.value !== "rewrite";
 });
 
+$("disconnect-device").addEventListener("click", () => {
+  if (!editing) return;
+  confirmAction(t("disconnectDevice"), t("disconnectText", { device: editing.name || editing.mac }),
+    t("disconnectAction"), () => kick(editing));
+});
+
 $("dns-add-rule").addEventListener("click", () => {
   const form = $("edit-form");
   const domain = form.dns_domain.value.trim().toLowerCase().replace(/\.$/, "");
@@ -464,8 +503,10 @@ $("edit-form").addEventListener("submit", async (event) => {
   const result = await update(editing, {
     name: form.device_name.value,
     reserved_ip: form.reserved_ip.value,
+    internet: form.internet.value,
     dns: form.dns.value,
     dns_rules: editingDnsRules,
+    blocked: form.blocked.checked,
   });
   if (result === true) {
     $("edit").close();
