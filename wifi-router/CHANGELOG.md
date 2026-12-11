@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0] Per-device DNS and configuration backup
+
+- DNS rewrite rules can be configured separately for each device.
+- Device settings can be downloaded as a backup and restored from a JSON file.
+- The web interface is available in English and German.
+- Device settings are organized in the edit dialog.
+- The device overview shows Internet and DNS rewrite status.
+
 ## [1.0.2] Maintenance
 
 - Calls the Supervisor API through its socket, which replaces calls over TCP
