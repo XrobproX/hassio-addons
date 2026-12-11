@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "source"))
 
 import config  # noqa: E402
 import dnsmasq  # noqa: E402
+import dns_proxy  # noqa: E402
 import firewall  # noqa: E402
 import hostapd  # noqa: E402
 import mqtt_ha  # noqa: E402
@@ -134,6 +135,25 @@ class TestDnsmasq(unittest.TestCase):
         self.assertEqual(len(leases), 2)
 
 
+class TestDnsProxy(unittest.TestCase):
+    @staticmethod
+    def query(domain):
+        labels = b"".join(bytes([len(label)]) + label.encode() for label in domain.split("."))
+        return b"\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00" + labels + b"\x00\x00\x01\x00\x01"
+
+    def test_rewrites_matching_domain_only(self):
+        rules = [{"domain": "api.example.com", "ip": "192.168.50.10"}]
+        response = dns_proxy.rewrite_response(self.query("api.example.com"), rules)
+        self.assertIsNotNone(response)
+        self.assertEqual(response[-4:], b"\xc0\xa8\x32\x0a")
+        self.assertIsNone(dns_proxy.rewrite_response(self.query("other.example.com"), rules))
+
+    def test_rewrites_subdomains_and_forwards_other_queries(self):
+        rules = [{"domain": "example.com", "ip": "192.168.50.10"}]
+        self.assertIsNotNone(dns_proxy.rewrite_response(self.query("api.example.com"), rules))
+        self.assertIsNone(dns_proxy.rewrite_response(self.query("example.net"), rules))
+
+
 class TestFirewall(unittest.TestCase):
     def test_no_internet_no_lan(self):
         rules = firewall.forward_rules(cfg(), "end0", {})
@@ -173,6 +193,16 @@ class TestFirewall(unittest.TestCase):
         self.assertIn(["-i", "end0", "-o", "wlan0", "-s", "10.0.0.0/8", "-j", "ACCEPT"], rules)
         self.assertTrue(all(r[-1] == "ACCEPT" for r in rules if "-d" in r))
 
+    def test_dns_rewrite_rules(self):
+        rules = firewall.dns_rules(cfg(), ["aa:00:00:00:00:01"])
+        self.assertEqual(len(rules), 2)
+        self.assertEqual(rules[0][0:5], ["-i", "wlan0", "-d", "192.168.50.1", "-p"])
+        self.assertIn(["-i", "wlan0", "-d", "192.168.50.1", "-p", "udp", "--dport", "53",
+                       "-m", "mac", "--mac-source", "aa:00:00:00:00:01",
+                       "-j", "DNAT", "--to-destination", "192.168.50.1:5353"], rules)
+        bridge = cfg(mode="bridge", dhcp_start="192.168.1.230", dhcp_end="192.168.1.250")
+        self.assertEqual(firewall.dns_rules(bridge, ["aa:00:00:00:00:01"]), [])
+
     def test_apply_and_remove(self):
         calls = []
         existing = set()
@@ -190,6 +220,7 @@ class TestFirewall(unittest.TestCase):
         self.assertIn(["-t", "filter", "-I", "FORWARD", "1", "-j", firewall.FORWARD_CHAIN], calls)
         self.assertIn(["-t", "nat", "-A", firewall.NAT_CHAIN, "-s", "192.168.50.0/24", "-o", "end0",
                        "-j", "MASQUERADE"], calls)
+        self.assertIn(["-t", "nat", "-I", "PREROUTING", "1", "-j", firewall.DNS_CHAIN], calls)
         calls.clear()
         deleted = []
 
@@ -295,17 +326,26 @@ class TestClients(unittest.TestCase):
 
     def test_update_and_persist(self):
         changed = self.store.update("AA-00-00-00-00-01", {"name": " Lamp ", "reserved_ip": "11.0.0.10",
-                                                          "internet": "allow"}, self.cfg)
-        self.assertEqual(sorted(changed), ["internet", "name", "reserved_ip"])
+                                                          "internet": "allow", "dns": "rewrite",
+                                                          "dns_rules": [{"domain": "api.example.com",
+                                                                         "ip": "11.0.0.10"}]},
+                                    self.cfg)
+        self.assertEqual(sorted(changed), ["dns", "dns_rules", "internet", "name", "reserved_ip"])
         again = ClientStore(self.path)
         self.assertEqual(again.get("aa:00:00:00:00:01")["name"], "Lamp")
         self.assertEqual(again.internet_overrides(False), {"aa:00:00:00:00:01": True})
         self.assertEqual(again.internet_overrides(True), {})
+        self.assertEqual(again.dns_rewrite_macs(), ["aa:00:00:00:00:01"])
+        self.assertEqual(again.dns_rewrite_rules("aa:00:00:00:00:01"),
+                         [{"domain": "api.example.com", "ip": "11.0.0.10"}])
 
     def test_validation(self):
         mac = "aa:00:00:00:00:01"
         for changes in ({"reserved_ip": "11.0.1.10"}, {"reserved_ip": "11.0.0.1"},
-                        {"reserved_ip": "nope"}, {"internet": "maybe"}, {"color": "red"}):
+                        {"reserved_ip": "nope"}, {"internet": "maybe"}, {"dns": "maybe"},
+                        {"dns_rules": [{"domain": "bad_domain", "ip": "11.0.0.10"}]},
+                        {"dns_rules": [{"domain": "api.example.com", "ip": "bad"}]},
+                        {"color": "red"}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 self.store.update(mac, changes, self.cfg)
         self.store.update(mac, {"reserved_ip": "11.0.0.10"}, self.cfg)
@@ -313,6 +353,16 @@ class TestClients(unittest.TestCase):
             self.store.update("aa:00:00:00:00:02", {"reserved_ip": "11.0.0.10"}, self.cfg)
         with self.assertRaises(ValueError):
             self.store.update("not-a-mac", {}, self.cfg)
+
+    def test_dns_rules_are_selected_by_ip(self):
+        mac = "aa:00:00:00:00:01"
+        self.store.update(mac, {"dns": "rewrite", "dns_rules": [
+            {"domain": "api.example.com", "ip": "11.0.0.10"},
+        ]}, self.cfg)
+        leases = {mac: {"ip": "11.0.0.101"}}
+        self.assertEqual(self.store.dns_rewrite_rules_for_ip("11.0.0.101", leases),
+                         [{"domain": "api.example.com", "ip": "11.0.0.10"}])
+        self.assertEqual(self.store.dns_rewrite_rules_for_ip("11.0.0.102", leases), [])
 
     def test_merged(self):
         self.store.update("aa:00:00:00:00:01", {"name": "Lamp"}, self.cfg)
@@ -342,7 +392,10 @@ class FakeRouter:
         self.updates = []
 
     def state(self):
-        return {"clients": [], "counts": {"online": 0}}
+        return {
+            "clients": [],
+            "counts": {"online": 0},
+        }
 
     def update_client(self, mac, changes):
         if "bad" in changes:
@@ -396,6 +449,15 @@ class TestWeb(unittest.TestCase):
         self.assertEqual(self.request("POST", f"/api/clients/{mac}/kick")[0], 200)
         self.assertEqual(self.request("DELETE", f"/api/clients/{mac}")[0], 200)
         self.assertEqual(self.request("POST", "/api/clients/nope")[0], 404)
+
+    def test_client_dns_settings(self):
+        mac = "aa:00:00:00:00:01"
+        changes = {"dns": "rewrite", "dns_rules": [
+            {"domain": "api.example.com", "ip": "192.168.50.10"},
+        ]}
+        status, body = self.request("POST", f"/api/clients/{mac}", changes)
+        self.assertEqual((status, json.loads(body)), (200, {"changed": ["dns", "dns_rules"]}))
+        self.assertEqual(self.router.updates[-1], (mac, changes))
 
     def test_only_ingress(self):
         self.server.RequestHandlerClass.allowed_clients = ("172.30.32.2",)

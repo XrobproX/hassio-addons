@@ -28,6 +28,8 @@ longer has: see [moving from them](#moving-from-hassio-hotspot-or-linux-router).
   - disconnect it, block it from connecting, or forget it.
 - **Home Assistant entities** through MQTT: the number of connected devices, the
   access point's state, and optionally a device tracker for each device.
+- **Per-device DNS rewrite**: selected devices can map domains to IPv4 addresses
+  while other devices keep the normal DNS behavior.
 
 ## Installation
 
@@ -165,3 +167,50 @@ themselves. Once they have, reserve the addresses your static leases gave.
 - **Devices drop or fail to connect**: the onboard Wi-Fi of Raspberry Pis handles
   few devices well. A USB adapter that supports access point mode is more reliable.
   `log_level: debug` shows more of what hostapd does.
+
+## DNS rewrite
+
+In the app's web UI, select **Edit device** for a client. Under **DNS**, choose
+**DNS Rewrite**, then add one or more rules:
+
+```text
+api.example.com -> 192.168.50.10
+```
+
+Use **Add rule** to add a rule and the delete button to remove it. Select **Save**
+to apply the settings. Choose **Default DNS** to return that device to normal DNS.
+
+Each device's DNS mode and rules are stored by MAC address in
+`/data/clients.json` and survive app restarts. A small local DNS proxy redirects
+only the selected device's DNS requests to itself; unmatched requests are forwarded
+to the existing dnsmasq service. No separate DNS server is installed.
+
+DNS rewriting applies in router mode, where dnsmasq serves DNS to Wi-Fi clients.
+Bridge mode keeps its existing behavior: dnsmasq does not provide DNS on the LAN.
+
+Run the local tests with:
+
+```bash
+cd wifi-router
+python3 -m unittest discover tests -v
+```
+
+Build the add-on image locally from the repository root:
+
+```bash
+docker build -t local/wifi-router wifi-router
+```
+
+## Local web UI simulation
+
+To preview and interact with the web UI without a Wi-Fi adapter or Home Assistant:
+
+```bash
+cd wifi-router
+python3 source/simulate.py
+```
+
+Open <http://127.0.0.1:8199>. The simulator includes connected, offline and blocked
+devices; renaming, reserving addresses, blocking, disconnecting and forgetting devices
+all work in memory and reset when the simulator stops. Use `--host` or `--port` to
+change the address.

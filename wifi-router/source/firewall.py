@@ -18,6 +18,7 @@ log = logging.getLogger(__name__)
 
 FORWARD_CHAIN = "WIFI-ROUTER"
 NAT_CHAIN = "WIFI-ROUTER-NAT"
+DNS_CHAIN = "WIFI-DNS"
 # Destinations taken as LAN rather than internet
 PRIVATE_NETWORKS = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10",
                     "169.254.0.0/16")
@@ -60,6 +61,19 @@ def nat_rules(cfg, upstream):
     return [["-s", str(cfg.network), "-o", upstream, "-j", "MASQUERADE"]]
 
 
+def dns_rules(cfg, dns_rewrite_macs):
+    """Route selected clients' DNS requests to the local DNS proxy."""
+    if cfg.mode == "bridge":
+        return []
+    rules = []
+    for mac in sorted(dns_rewrite_macs):
+        for protocol in ("udp", "tcp"):
+            rules.append(["-i", cfg.interface, "-d", str(cfg.gateway), "-p", protocol,
+                          "--dport", "53", "-m", "mac", "--mac-source", mac,
+                          "-j", "DNAT", "--to-destination", f"{cfg.gateway}:5353"])
+    return rules
+
+
 class Firewall:
     def __init__(self, iptables="iptables", run=None):
         self.iptables = iptables
@@ -84,13 +98,15 @@ class Firewall:
         if not self._ipt("-t", table, "-C", parent, "-j", chain, check=False):
             self._ipt("-t", table, "-I", parent, "1", "-j", chain)
 
-    def apply(self, cfg, upstream, internet_overrides):
+    def apply(self, cfg, upstream, internet_overrides, dns_rewrite_macs=()):
         self._chain("filter", FORWARD_CHAIN, "FORWARD", forward_rules(cfg, upstream, internet_overrides))
         self._chain("nat", NAT_CHAIN, "POSTROUTING", nat_rules(cfg, upstream))
+        self._chain("nat", DNS_CHAIN, "PREROUTING", dns_rules(cfg, dns_rewrite_macs))
 
     def remove(self):
         for table, chain, parent in (("filter", FORWARD_CHAIN, "FORWARD"),
-                                     ("nat", NAT_CHAIN, "POSTROUTING")):
+                                     ("nat", NAT_CHAIN, "POSTROUTING"),
+                                     ("nat", DNS_CHAIN, "PREROUTING")):
             while self._ipt("-t", table, "-D", parent, "-j", chain, check=False):
                 pass
             self._ipt("-t", table, "-F", chain, check=False)

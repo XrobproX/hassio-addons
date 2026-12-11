@@ -8,12 +8,18 @@ import os
 import re
 import time
 
+from dnsmasq import validate_domain, validate_ip
+
 log = logging.getLogger(__name__)
 
 MAC = re.compile(r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}$")
 INTERNET = ("default", "allow", "deny")
+DNS = ("default", "rewrite")
 # Fields a user can set, and their defaults
-SETTINGS = {"name": "", "reserved_ip": "", "blocked": False, "internet": "default"}
+SETTINGS = {
+    "name": "", "reserved_ip": "", "blocked": False, "internet": "default",
+    "dns": "default", "dns_rules": [],
+}
 
 
 def normalize_mac(mac):
@@ -64,6 +70,20 @@ class ClientStore:
                 overrides[mac] = setting == "allow"
         return overrides
 
+    def dns_rewrite_macs(self):
+        return sorted(mac for mac, client in self.clients.items()
+                      if client.get("dns", "default") == "rewrite")
+
+    def dns_rewrite_rules(self, mac):
+        return self.get(mac)["dns_rules"]
+
+    def dns_rewrite_rules_for_ip(self, ip, leases):
+        mac = next((mac for mac, lease in leases.items() if lease.get("ip") == ip), None)
+        if mac is None:
+            mac = next((mac for mac, client in self.clients.items()
+                        if client.get("reserved_ip") == ip), None)
+        return self.dns_rewrite_rules(mac) if mac else []
+
     def update(self, mac, changes, cfg):
         """Change a client's settings (validated). Returns the names of the changed fields."""
         mac = normalize_mac(mac)
@@ -80,11 +100,31 @@ class ClientStore:
                 value = bool(value)
             elif key == "internet" and value not in INTERNET:
                 raise ValueError(f"internet: one of {', '.join(INTERNET)}")
+            elif key == "dns" and value not in DNS:
+                raise ValueError(f"dns: one of {', '.join(DNS)}")
+            elif key == "dns_rules":
+                value = self._check_dns_rules(value)
             if client.get(key, SETTINGS[key]) != value:
                 client[key] = value
                 changed.append(key)
         self.save()
         return changed
+
+    @staticmethod
+    def _check_dns_rules(value):
+        if not isinstance(value, list):
+            raise ValueError("dns_rules: expected a list")
+        rules = []
+        domains = set()
+        for rule in value:
+            if not isinstance(rule, dict) or set(rule) != {"domain", "ip"}:
+                raise ValueError("dns_rules: each rule needs domain and ip")
+            domain = validate_domain(rule["domain"])
+            if domain in domains:
+                raise ValueError(f"dns_rules: duplicate domain '{domain}'")
+            domains.add(domain)
+            rules.append({"domain": domain, "ip": validate_ip(rule["ip"])})
+        return rules
 
     def _check_ip(self, mac, ip, cfg):
         if not ip:
@@ -148,6 +188,8 @@ class ClientStore:
                 "online": sta is not None,
                 "blocked": c["blocked"],
                 "internet": c["internet"],
+                "dns": c["dns"],
+                "dns_rules": c["dns_rules"],
                 "first_seen": c.get("first_seen"),
                 "last_seen": self.clock() if sta else c.get("last_seen"),
                 **(sta or {}),

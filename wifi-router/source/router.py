@@ -10,6 +10,7 @@ import time
 
 import config
 import dnsmasq
+import dns_proxy
 import firewall
 import hostapd
 import netsetup
@@ -78,6 +79,7 @@ class Router:
         self.upstream = None
         self.hostapd = None
         self.dnsmasq = None
+        self.dns_proxy = None
         self.ctrl = hostapd.HostapdControl(f"{self.paths['ctrl_dir']}/{cfg.interface}")
         self.started_at = None
         self.error = None
@@ -129,6 +131,11 @@ class Router:
         self.dnsmasq = Process("dnsmasq", ["dnsmasq", "--keep-in-foreground",
                                            f"--conf-file={self.paths['dnsmasq_conf']}"])
         self.dnsmasq.start()
+        if cfg.mode == "router":
+            self.dns_proxy = dns_proxy.DnsProxy(
+                str(cfg.gateway),
+                lambda address: self.store.dns_rewrite_rules_for_ip(address, self._leases))
+            self.dns_proxy.start()
 
         self._write(self.paths["hostapd_conf"],
                     hostapd.hostapd_conf(cfg, self.paths["ctrl_dir"], self.paths["deny"]))
@@ -172,6 +179,8 @@ class Router:
         for proc in (self.hostapd, self.dnsmasq):
             if proc:
                 proc.stop()
+        if self.dns_proxy:
+            self.dns_proxy.stop()
         if self.firewall:
             self.firewall.remove()
         for iface, old in self._proxy_arp.items():
@@ -197,7 +206,8 @@ class Router:
     def _apply_firewall(self):
         if self.firewall:
             self.firewall.apply(self.cfg, self.upstream,
-                                self.store.internet_overrides(self.cfg.client_internet))
+                                self.store.internet_overrides(self.cfg.client_internet),
+                                self.store.dns_rewrite_macs())
 
     # Running
 
@@ -212,6 +222,10 @@ class Router:
                 log.warning(f"{proc.name} stopped (exit code {proc.proc.returncode}), restarting")
                 time.sleep(min(30, 2 ** proc.failures))
                 proc.start()
+        if self.dns_proxy and not self.dns_proxy.running() and not self.stopping.is_set():
+            log.warning("DNS proxy stopped, restarting")
+            self.dns_proxy.stop()
+            self.dns_proxy.start()
         if self.cfg.mode == "bridge" and not self.stopping.is_set():
             # The routes are gone when hostapd restarts the interface
             netsetup.add_pool_routes(self.cfg)
@@ -298,6 +312,8 @@ class Router:
                     log.info(f"Reconnecting {mac} to give it {new_ip}")
                     self.ctrl.deauthenticate(mac)
             if "internet" in changed:
+                self._apply_firewall()
+            if "dns" in changed:
                 self._apply_firewall()
         self.on_change()
         return changed

@@ -71,12 +71,23 @@ button, input, select { font: inherit; color: inherit; }
 
 /* Card and toolbar */
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.dns-rule-form { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(160px, 1fr) auto;
+  align-items: end; gap: 10px; margin-top: 16px; }
+.dns-rule-form input { display: block; width: 100%; }
+.dns-rule-form button { border: 1px solid var(--line); background: var(--card); border-radius: 8px;
+  padding: 7px 14px; cursor: pointer; }
+.dns-rules { border-top: 1px solid var(--line); margin-top: 16px; }
+.dns-rule { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.dns-rule:last-child { border-bottom: 0; }
+.dns-arrow { color: var(--muted); }
+#edit-dns-rules .empty { padding: 12px 0 0; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 10px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .tabs { display: flex; gap: 4px; background: var(--bg); padding: 3px; border-radius: 9px; }
 .tabs button { border: 0; background: none; padding: 5px 12px; border-radius: 7px; cursor: pointer; color: var(--muted); }
 .tabs button.active { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
-input[type=search], dialog input, select {
+input[type=search], dialog input, select, .dns-rule-form input {
   border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 10px; }
 input[type=search] { min-width: 220px; }
 input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -151,4 +162,5 @@ button.link { border: 0; color: var(--accent); padding: 6px 4px; white-space: no
   .clients td:not(.c-device):not(.actions) { grid-column: 1 / -1; padding-left: 18px; color: var(--muted); font-size: 13px; }
   .clients td[data-label]:not(:empty)::before { content: attr(data-label) ": "; }
   input[type=search] { min-width: 0; width: 100%; }
+  .dns-rule-form { grid-template-columns: 1fr; }
 }

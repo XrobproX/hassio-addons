@@ -233,6 +233,10 @@ function openEdit(c) {
   form.device_name.value = c.custom_name || "";
   form.device_name.placeholder = c.hostname || "e.g. Kitchen lamp";
   form.reserved_ip.value = c.reserved_ip || "";
+  form.dns.value = c.dns || "default";
+  editingDnsRules = (c.dns_rules || []).map((rule) => ({ ...rule }));
+  renderEditingDnsRules();
+  $("edit-dns-rules").hidden = form.dns.value !== "rewrite";
   $("edit-mac").textContent = `${c.mac}${c.ip ? " · " + c.ip : ""}`;
   $("use-current").hidden = !c.ip;
   const within = state.ap.mode === "bridge" ? `${state.ap.dhcp_range[0]} – ${state.ap.dhcp_range[1]}` : state.ap.address;
@@ -242,15 +246,60 @@ function openEdit(c) {
   $("edit").showModal();
 }
 
+let editingDnsRules = [];
+
+function renderEditingDnsRules() {
+  $("edit-dns-rule-list").replaceChildren(...editingDnsRules.map((rule) =>
+    el("div", { class: "dns-rule" },
+      el("span", { class: "mono", text: rule.domain }),
+      el("span", { class: "dns-arrow", text: "→" }),
+      el("span", { class: "mono", text: rule.ip }),
+      iconButton("forget", `Delete ${rule.domain}`, () => {
+        editingDnsRules = editingDnsRules.filter((item) => item.domain !== rule.domain);
+        renderEditingDnsRules();
+      }, "danger"))));
+  $("edit-dns-empty").hidden = editingDnsRules.length > 0;
+}
+
 $("use-current").addEventListener("click", () => {
   if (editing && editing.ip) $("edit-form").reserved_ip.value = editing.ip;
+});
+
+$("edit-form").dns.addEventListener("change", (event) => {
+  $("edit-dns-rules").hidden = event.target.value !== "rewrite";
+});
+
+$("dns-add-rule").addEventListener("click", () => {
+  const form = $("edit-form");
+  const domain = form.dns_domain.value.trim().toLowerCase().replace(/\.$/, "");
+  const ip = form.dns_ip.value.trim();
+  if (!domain || !ip) {
+    $("edit-error").textContent = "Enter both a domain and target IP.";
+    $("edit-error").hidden = false;
+    return;
+  }
+  if (editingDnsRules.some((rule) => rule.domain === domain)) {
+    $("edit-error").textContent = `A rule for '${domain}' already exists.`;
+    $("edit-error").hidden = false;
+    return;
+  }
+  editingDnsRules.push({ domain, ip });
+  form.dns_domain.value = "";
+  form.dns_ip.value = "";
+  $("edit-error").hidden = true;
+  renderEditingDnsRules();
 });
 
 $("edit-form").addEventListener("submit", async (event) => {
   if (event.submitter && event.submitter.value !== "save") return;
   event.preventDefault();
   const form = event.target;
-  const result = await update(editing, { name: form.device_name.value, reserved_ip: form.reserved_ip.value });
+  const result = await update(editing, {
+    name: form.device_name.value,
+    reserved_ip: form.reserved_ip.value,
+    dns: form.dns.value,
+    dns_rules: editingDnsRules,
+  });
   if (result === true) {
     $("edit").close();
   } else {

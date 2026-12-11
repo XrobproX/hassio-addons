@@ -1,5 +1,6 @@
 """dnsmasq: DHCP and DNS for the clients."""
 
+import ipaddress
 import re
 
 
@@ -20,7 +21,7 @@ def dnsmasq_conf(cfg, lease_file, hosts_file, upstream=None):
         ]
     else:
         # Only the AP's address: leaves port 53 of the host's other addresses alone
-        lines.append(f"listen-address={cfg.gateway}")
+        lines += [f"listen-address={cfg.gateway}", "listen-address=127.0.0.1"]
     lines += [
         f"dhcp-range={cfg.dhcp_start},{cfg.dhcp_end},{cfg.network.netmask},{cfg.lease_hours}h",
         f"dhcp-option=option:router,{cfg.gateway}",
@@ -46,6 +47,26 @@ def dnsmasq_conf(cfg, lease_file, hosts_file, upstream=None):
     # Later lines win for most options: the user's ones override ours
     lines += cfg.dnsmasq_options
     return "\n".join(lines) + "\n"
+
+
+def validate_domain(domain):
+    """Return a normalized DNS name or raise ValueError."""
+    domain = str(domain).strip().lower().rstrip(".")
+    if not domain or len(domain) > 253 or domain.startswith("."):
+        raise ValueError("domain: enter a valid domain name")
+    labels = domain.split(".")
+    if any(not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+           for label in labels):
+        raise ValueError("domain: enter a valid domain name")
+    return domain
+
+
+def validate_ip(value):
+    """Return a normalized IPv4 address or raise ValueError."""
+    try:
+        return str(ipaddress.IPv4Address(str(value).strip()))
+    except ValueError:
+        raise ValueError("IP address: enter a valid IPv4 address") from None
 
 
 def hostname(name):

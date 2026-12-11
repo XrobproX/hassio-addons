@@ -67,14 +67,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._allowed():
             return
-        match = CLIENT_PATH.match(self.path.split("?")[0])
+        path = self.path.split("?")[0]
+        match = CLIENT_PATH.match(path)
         if not match:
             return self._send(404, {"error": "not found"})
         try:
+            body = self._body()
             if match.group(2):
                 ok = self.router.kick(match.group(1))
                 return self._send(200 if ok else 409, {"ok": ok})
-            changed = self.router.update_client(match.group(1), self._body())
+            changed = self.router.update_client(match.group(1), body)
             return self._send(200, {"changed": changed})
         except ValueError as err:
             return self._send(400, {"error": str(err)})
@@ -84,7 +86,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_DELETE(self):
         if not self._allowed():
             return
-        match = CLIENT_PATH.match(self.path.split("?")[0])
+        path = self.path.split("?")[0]
+        match = CLIENT_PATH.match(path)
         if not match or match.group(2):
             return self._send(404, {"error": "not found"})
         try:
