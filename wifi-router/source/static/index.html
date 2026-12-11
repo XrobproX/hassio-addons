@@ -46,8 +46,10 @@
       </div>
       <div class="toolbar-actions">
         <input type="search" id="search" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="search">
-        <button type="button" class="secondary" id="backup-config" data-i18n="backup">Backup</button>
-        <button type="button" class="secondary" id="restore-config" data-i18n="restore">Restore</button>
+        <button type="button" class="icon-btn settings-button" id="config-menu"
+          aria-label="Device configuration" data-i18n-aria="deviceConfiguration">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.2 7.2 0 0 0-1.62-.94L14.38 2.8a.49.49 0 0 0-.49-.4h-3.84a.49.49 0 0 0-.49.4L9.2 5.32c-.58.24-1.12.56-1.62.94L5.19 5.3a.49.49 0 0 0-.61.22L2.66 8.84a.49.49 0 0 0 .12.64l2.03 1.58c-.05.31-.08.64-.08.94s.03.63.08.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.22.37.31.61.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.52c.04.24.24.4.49.4h3.84c.25 0 .45-.16.49-.4l.36-2.52c.58-.24 1.12-.56 1.62-.94l2.39.96c.24.09.49 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.02-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5Z"/></svg>
+        </button>
         <input type="file" id="restore-file" accept=".json,application/json" hidden>
       </div>
     </div>
@@ -136,6 +138,28 @@
         <button value="ok" class="danger" id="confirm-ok"></button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="config">
+    <div class="config-header">
+      <div>
+        <h2 data-i18n="deviceConfiguration">Device configuration</h2>
+        <p class="sub" data-i18n="configurationHint">Download or restore all device settings.</p>
+      </div>
+      <button type="button" class="icon-btn" id="config-close" aria-label="Close" data-i18n-aria="close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.41l-6.3 6.3-1.41-1.42L9.17 12 2.88 5.71 4.29 4.29l6.3 6.3 6.3-6.3 1.41 1.42Z"/></svg>
+      </button>
+    </div>
+    <div class="config-actions">
+      <button type="button" class="config-action" id="backup-config">
+        <strong data-i18n="backup">Download backup</strong>
+        <span data-i18n="backupHint">Save the current device configuration as JSON.</span>
+      </button>
+      <button type="button" class="config-action" id="restore-config">
+        <strong data-i18n="restore">Restore backup</strong>
+        <span data-i18n="restoreHint">Replace the device configuration from a JSON file.</span>
+      </button>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" hidden></div>

@@ -223,9 +223,10 @@ header; the selection is saved in the browser.
 
 ## Device configuration backup
 
-In the device overview, use **Backup** to download the complete configured
-device list as a JSON file. Use **Restore** to select a backup file; the current
-device configuration is replaced only after the file has been validated.
+In the device overview, open the **gear** in the upper-right corner. Use
+**Download backup** to save the complete configured device list as a JSON file.
+Use **Restore backup** to select a backup file; the current device configuration
+is replaced only after the file has been validated.
 
 The backup contains the device settings, including names, reserved addresses,
 Internet settings, blocking state and DNS rewrite rules. It does not contain

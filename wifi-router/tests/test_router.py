@@ -549,6 +549,8 @@ class TestWeb(unittest.TestCase):
         self.assertIn('c.dns === "rewrite" && c.dns_rules?.length', app)
         self.assertIn('id="backup-config"', page)
         self.assertIn('id="restore-config"', page)
+        self.assertIn('id="config-menu"', page)
+        self.assertIn('id="config"', page)
 
     def test_client_actions(self):
         mac = "aa:00:00:00:00:01"

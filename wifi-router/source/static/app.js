@@ -23,8 +23,13 @@ const TRANSLATIONS = {
     signal: "Signal",
     traffic: "Traffic",
     actions: "Actions",
+    deviceConfiguration: "Device configuration",
+    configurationHint: "Download or restore all device settings.",
+    close: "Close",
     backup: "Backup",
     restore: "Restore",
+    backupHint: "Save the current device configuration as JSON.",
+    restoreHint: "Replace the device configuration from a JSON file.",
     backupDone: "Device configuration downloaded.",
     restoreConfirm: "Restore device configuration?",
     restoreText: "The current device configuration will be replaced by this backup.",
@@ -106,8 +111,13 @@ const TRANSLATIONS = {
     signal: "Signal",
     traffic: "Datenverkehr",
     actions: "Aktionen",
+    deviceConfiguration: "Gerätekonfiguration",
+    configurationHint: "Alle Geräteeinstellungen sichern oder wiederherstellen.",
+    close: "Schließen",
     backup: "Sicherung",
     restore: "Wiederherstellen",
+    backupHint: "Aktuelle Gerätekonfiguration als JSON speichern.",
+    restoreHint: "Gerätekonfiguration aus einer JSON-Datei ersetzen.",
     backupDone: "Gerätekonfiguration heruntergeladen.",
     restoreConfirm: "Gerätekonfiguration wiederherstellen?",
     restoreText: "Die aktuelle Gerätekonfiguration wird durch diese Sicherung ersetzt.",
@@ -575,8 +585,16 @@ for (const tab of document.querySelectorAll(".tabs button")) {
   });
 }
 $("search").addEventListener("input", () => state && render());
-$("backup-config").addEventListener("click", backupConfig);
-$("restore-config").addEventListener("click", () => $("restore-file").click());
+$("config-menu").addEventListener("click", () => $("config").showModal());
+$("config-close").addEventListener("click", () => $("config").close());
+$("backup-config").addEventListener("click", async () => {
+  await backupConfig();
+  $("config").close();
+});
+$("restore-config").addEventListener("click", () => {
+  $("config").close();
+  $("restore-file").click();
+});
 $("restore-file").addEventListener("change", (event) => {
   const [file] = event.target.files;
   if (file) restoreConfig(file);
